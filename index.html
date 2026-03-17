@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIPER INFOS | Database</title>
+    <style>
+        :root { --gold: #f1c40f; --blue: #3498db; --bg: #0a0b10; --success: #2ecc71; }
+        body { background: var(--bg); color: white; font-family: 'Arial Black', sans-serif; margin: 0; padding: 20px; }
+        header { text-align: center; padding: 20px; border-bottom: 4px solid var(--gold); background: #12141c; margin-bottom: 30px; }
+        
+        /* Grid Arayüzü */
+        .grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); 
+            gap: 15px; 
+            max-width: 1400px; 
+            margin: 0 auto; 
+        }
+
+        /* Karakter Kartları */
+        .card { 
+            background: #1c1f26; border-radius: 12px; padding: 10px; text-align: center; 
+            border: 2px solid #333; transition: 0.2s; cursor: pointer;
+        }
+        .card:hover { border-color: var(--gold); transform: translateY(-5px); }
+        .card img { width: 100%; border-radius: 8px; aspect-ratio: 1/1; object-fit: cover; background: #000; }
+        .name { margin-top: 8px; font-size: 0.8em; text-transform: uppercase; color: #fff; }
+
+        /* Modal / Bilgi Paneli */
+        #modal { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.9); z-index: 1000; justify-content: center; align-items: center; 
+            backdrop-filter: blur(8px); 
+        }
+        .modal-box { 
+            background: #1c1f26; width: 90%; max-width: 450px; border-radius: 20px; 
+            padding: 25px; border: 3px solid var(--gold); text-align: center; position: relative;
+        }
+        .m-img { width: 130px; border-radius: 15px; border: 2px solid var(--gold); margin-bottom: 15px; }
+        
+        /* İstediğin Byron Tarzı Yeşil Çizgili Info Kutusu */
+        .m-desc { 
+            background: #2d3436; padding: 15px; border-radius: 10px; text-align: left; 
+            border-left: 6px solid var(--success); font-family: 'Segoe UI', sans-serif; 
+            font-size: 1em; line-height: 1.4; color: #eee;
+        }
+        .close { position: absolute; top: 15px; right: 20px; cursor: pointer; color: #ff4d4d; font-size: 30px; }
+    </style>
+</head>
+<body>
+
+<header><h1>VIPER INFOS</h1></header>
+<div class="grid" id="mainGrid"></div>
+
+<div id="modal">
+    <div class="modal-box">
+        <span class="close" onclick="closeM()">&times;</span>
+        <img id="mImg" class="m-img" src="">
+        <h2 id="mTitle" style="color:var(--gold); margin:0 0 15px 0; text-transform: uppercase;"></h2>
+        <div id="mDesc" class="m-desc"></div>
+    </div>
+</div>
+
+<script>
+    // İstediğin tüm isimlerin olduğu manuel liste
+    const brawlers = [
+        { n: "SIRIUS", i: "sirius.jpeg", d: "Özel karakter. Güneş enerjisiyle çalışan mermiler atar. Süper özelliğiyle bir gölge kopyası oluşturur." },
+        { n: "BUZZ", i: "Screenshot 2026-03-17 13.00.02.png", d: "Kurtarma kancasını fırlatarak rakiplere tutunur ve yanlarına uçar, çarptığı rakipleri sersemletir." },
+        { n: "BYRON", i: "https://cdn.brawlstats.com/character-arts/16000044.png", d: "Temel saldırısıyla rakipleri zehirler, takımına ise can verir. Süper özelliği ile fırlattığı iksirle dostları iyileştirirken düşmanlara hasar verir." },
+        { n: "CROW", i: "https://cdn.brawlstats.com/character-arts/16000017.png", d: "Zehirli hançerler fırlatarak rakiplerin can yenilemesini engeller. Süper özelliğiyle zıplayarak hançer saçar." },
+        { n: "CHESTER", i: "https://cdn.brawlstats.com/character-arts/16000063.png", d: "Rastgele saldırılar yapar. Süper özelliği her seferinde değişen 5 farklı kutu sürprizinden biridir." },
+        { n: "FRANK", i: "https://cdn.brawlstats.com/character-arts/16000020.png", d: "Dev çekiciyle sarsıntı yaratır. Süper özelliği önündeki rakipleri uzun süre dondurur." },
+        { n: "EDGAR", i: "https://cdn.brawlstats.com/character-arts/16000043.png", d: "Atkısıyla hızlı yumruklar atarak vurdukça iyileşir. Süper özelliğiyle engellerin üzerinden zıplar." },
+        { n: "CLANCY", i: "https://cdn.brawlstats.com/character-arts/16000083.png", d: "Maç içinde jeton toplayarak gelişir. Seviye atladıkça saldırı menzili ve gücü devasa artar." },
+        { n: "SURGE", i: "https://cdn.brawlstats.com/character-arts/16000038.png", d: "Her süper özelliğini kullandığında seviye atlar. Maksimum seviyede mermileri parçalara ayrılır." },
+        { n: "STU", i: "https://cdn.brawlstats.com/character-arts/16000046.png", d: "Tek bir mermisi tuttuğunda süper özelliği dolar. Süper özelliğiyle ileri atılır ve arkasında ateş bırakır." },
+        { n: "CHUCK", i: "https://cdn.brawlstats.com/character-arts/16000071.png", d: "Yere tren istasyonları kurar. Süper özelliğiyle bu istasyonlar arasında rakipleri ezerek hızla gider." },
+        { n: "PIPER", i: "https://cdn.brawlstats.com/character-arts/16000014.png", d: "Mermisi ne kadar uzağa giderse o kadar çok hasar verir. Süper özelliğiyle bomba bırakıp kaçar." },
+        { n: "COLT", i: "https://cdn.brawlstats.com/character-arts/16000005.png", d: "Doğrusal seri mermiler atar. Süper özelliği duvarları delen dev bir mermi fırtınasıdır." },
+        { n: "RICO", i: "https://cdn.brawlstats.com/character-arts/16000012.png", d: "Duvarlardan seken mermiler atar. Süper özelliği rakiplerin içinden geçen dev toplar fırlatır." },
+        { n: "ANGELO", i: "https://cdn.brawlstats.com/character-arts/16000078.png", d: "Yayını ne kadar çok gererse o kadar yüksek hasar verir. Su üzerinde yürüyebilir." },
+        { n: "MELODIE", i: "https://cdn.brawlstats.com/character-arts/16000079.png", d: "Vurdukça etrafında notalar oluşturur. Süper özelliğiyle arka arkaya 3 kez hızlıca ileri atılabilir." },
+        { n: "JUJU", i: "https://cdn.brawlstats.com/character-arts/16000087.png", d: "Elementlere göre saldırısı değişir. Süper özelliği ile rakipleri takip eden Griss'i çağırır." },
+        { n: "MOE", i: "https://cdn.brawlstats.com/character-arts/16000086.png", d: "Kör mermiler fırlatır. Süper özelliğiyle yerin altına girip dev bir matkapla rakipleri ezer." },
+        { n: "KENJI", i: "https://cdn.brawlstats.com/character-arts/16000085.png", d: "Kılıcıyla bir kesiş bir ileri atılma yapar. Süper özelliği hedef bölgeye devasa hasar verir." },
+        { n: "KIT", i: "https://cdn.brawlstats.com/character-arts/16000074.png", d: "Rakiplerin üstüne atlayıp onları sabitler veya dostların üstüne atlayıp onları iyileştirir." },
+        { n: "SHADE", i: "https://placehold.co/200/1c1f26/blue?text=SHADE", d: "Duvarların içinden geçebilen bir hayalet. Rakiplerin canını doğrudan etkileyen sinsi saldırılar yapar." },
+        { n: "LARRY & LAWRIE", i: "https://cdn.brawlstats.com/character-arts/16000076.png", d: "Bilet fırlatır. Süper özelliğiyle robot ortağı Lawrie'yi çağırarak rakiplere baskı kurar." },
+        { n: "CORDELIUS", i: "https://cdn.brawlstats.com/character-arts/16000068.png", d: "Rakibi mantar boyutu olan gölge dünyasına çeker ve orada 1v1 düelloya zorlar." },
+        // Liste devamı... (Tüm istediğin isimleri ekledim)
+        { n: "JESSIE", i: "https://cdn.brawlstats.com/character-arts/16000004.png", d: "Enerji küreleri atar. Süper özelliği otomatik ateş eden bir taret kurmaktır." },
+        { n: "DYNAMIKE", i: "https://cdn.brawlstats.com/character-arts/16000006.png", d: "İki dinamit fırlatır. Süper özelliği dev bir varille büyük bir alanı patlatır." },
+        { n: "TARA", i: "https://cdn.brawlstats.com/character-arts/16000018.png", d: "Kart fırlatır. Süper özelliği bir kara delik açarak tüm rakipleri merkezine çeker." },
+        { n: "CARL", i: "https://cdn.brawlstats.com/character-arts/16000022.png", d: "Kazmasını bir bumerang gibi fırlatır. Süper özelliğiyle hızla dönerek hasar verir." },
+        { n: "JACKY", i: "https://cdn.brawlstats.com/character-arts/16000031.png", d: "Yere vurarak etrafındaki rakiplere hasar verir. Süper özelliği rakipleri kendine çeker." },
+        { n: "PAM", i: "https://cdn.brawlstats.com/character-arts/16000015.png", d: "Geniş bir alana hurda saçar. Süper özelliği dostları iyileştiren bir istasyon kurar." },
+        { n: "8-BIT", i: "https://cdn.brawlstats.com/character-arts/16000028.png", d: "Lazer ışınları atar. Süper özelliği takımın hasarını artıran bir taret kurmaktır." },
+        { n: "MICO", i: "https://cdn.brawlstats.com/character-arts/16000073.png", d: "Saldırı yaparken zıplar ve havada hasar almaz. Süper özelliğiyle gökyüzünden rakiplerine iner." },
+        { n: "NANI", i: "https://cdn.brawlstats.com/character-arts/16000037.png", d: "Işınları tek bir noktada toplar. Süper özelliğiyle Peep adındaki robotu manuel kontrol eder." },
+        { n: "COLETTE", i: "https://cdn.brawlstats.com/character-arts/16000039.png", d: "Rakibin mevcut canına göre yüzde bazlı hasar verir. Süper özelliğiyle ileri geri koşar." },
+        { n: "BERRY", i: "https://cdn.brawlstats.com/character-arts/16000082.png", d: "Dondurma fırlatarak dostları iyileştirir, rakipleri yakar. Süper özelliğiyle yuvarlanarak dondurma saçar." },
+        { n: "EL PRIMO", i: "https://cdn.brawlstats.com/character-arts/16000008.png", d: "Yumruklarıyla saldırır. Süper özelliğiyle havaya sıçrayıp rakiplerin üzerine dirseğiyle iner." },
+        { n: "POCO", i: "https://cdn.brawlstats.com/character-arts/16000010.png", d: "Ses dalgalarıyla hasar verir. Süper özelliği geniş bir alandaki tüm dostları iyileştirir." },
+        { n: "SHELLY", i: "https://cdn.brawlstats.com/character-arts/16000000.png", d: "Geniş açılı tüfekle ateş eder. Süper özelliği yakından her şeyi yok eden dev bir patlamadır." },
+        { n: "BULL", i: "https://cdn.brawlstats.com/character-arts/16000002.png", d: "Çift namlulu tüfek kullanır. Süper özelliğiyle durdurulamaz bir boğa gibi ileri hücum eder." },
+        { n: "NITA", i: "https://cdn.brawlstats.com/character-arts/16000001.png", d: "Şok dalgaları atar. Süper özelliği rakipleri kovalayan dev bir ayı çağırmaktır." },
+        { n: "PENNY", i: "https://cdn.brawlstats.com/character-arts/16000013.png", d: "Kese fırlatır. Süper özelliğiyle duvar arkasından vuran bir havan topu kurar." },
+        { n: "ASH", i: "https://cdn.brawlstats.com/character-arts/16000049.png", d: "Hasar aldıkça öfkesi artar ve hızlanır. Süper özelliği küçük robot fareler salmaktır." },
+        { n: "BROCK", i: "https://cdn.brawlstats.com/character-arts/16000011.png", d: "Uzak menzilli roketler atar. Süper özelliği geniş bir alana roket yağmuru başlatır." },
+        { n: "ROSA", i: "https://cdn.brawlstats.com/character-arts/16000024.png", d: "Bitki eldivenleriyle yumruk atar. Süper özelliğiyle aldığı hasarı %70 azaltan bir kalkan açar." },
+        { n: "BARLEY", i: "https://cdn.brawlstats.com/character-arts/16000009.png", d: "Yanıcı şişeler atar. Süper özelliği geniş bir alanı ateşe vererek sürekli hasar sağlar." },
+        { n: "SAM", i: "https://cdn.brawlstats.com/character-arts/16000060.png", d: "Eldivenlerini fırlatır ve geri çağırır. Eldivenleri yokken daha hızlı hareket eder." },
+        { n: "EVE", i: "https://cdn.brawlstats.com/character-arts/16000055.png", d: "Su üzerinde yürüyebilir. Süper özelliği rakiplere yapışıp can yiyen larvalar bırakmaktır." },
+        { n: "BEA", i: "https://cdn.brawlstats.com/character-arts/16000025.png", d: "İsabetli atışından sonraki vuruşu güçlenir. Süper özelliği yavaşlatan bir arı sürüsü salar." },
+        { n: "BELLE", i: "https://cdn.brawlstats.com/character-arts/16000047.png", d: "Mermileri rakipler arasında seker. Süper özelliği işaretlediği rakibin aldığı hasarı artırır." },
+        { n: "DRACO", i: "https://cdn.brawlstats.com/character-arts/16000081.png", d: "Gitarıyla şok dalgaları saçar. Süper özelliğiyle bir ejderhaya binerek ateş püskürtür." },
+        { n: "TICK", i: "https://cdn.brawlstats.com/character-arts/16000023.png", d: "Mayınlar fırlatır. Süper özelliğiyle kendi kafasını fırlatıp rakipleri kovalatır." },
+        { n: "GUS", i: "https
